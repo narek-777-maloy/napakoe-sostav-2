@@ -180,7 +180,7 @@ def title(img, d):
 
 
 def chips(d, data, y):
-    filled = len(data["drg"]) + len(data["les"])
+    filled = len(data["all"]) if data["map"].upper() == "СВАЛКА" else len(data["drg"]) + len(data["les"])
     items = [("СЕРВЕР", data["server"], True, False), ("ВРЕМЯ", data["time"], True, False),
              ("КАРТА", data["map"], True, False), ("СЖ", "ДА" if data["sj"] else "НЕТ", data["sj"], False),
              ("ХИЛЛ", "ДА" if data["hill"] else "НЕТ", data["hill"], False),
@@ -240,14 +240,16 @@ def norm(raw):
     return {"server": str(raw.get("server", "—")), "time": str(raw.get("time", "—")),
             "map": str(raw.get("map", "—")).upper(), "sj": bool(raw.get("sj")), "hill": bool(raw.get("hill")),
             "squad": str(raw.get("squad", "—")), "count": int(raw.get("count") or 6),
-            "drg": clean(raw.get("drg")), "les": clean(raw.get("les")), "reserve": clean(raw.get("reserve")),
+            "drg": clean(raw.get("drg")), "les": clean(raw.get("les")), "all": clean(raw.get("all")),
+            "reserve": clean(raw.get("reserve")),
             "credit": str(raw.get("credit", "Developed by Narek"))}
 
 
 def render_poster(raw):
     """Принимает словарь с данными капта, возвращает байты PNG."""
     data = norm(raw)
-    rows = max(len(data["drg"]), len(data["les"]))
+    svalka = data["map"].upper() == "СВАЛКА"
+    rows = len(data["all"]) if svalka else max(len(data["drg"]), len(data["les"]))
     cols_y = 540
     res_h = 76 if data["reserve"] else 0
     H = round(cols_y + 72 + rows * 68 + res_h + 260)
@@ -257,9 +259,12 @@ def render_poster(raw):
     title(img, d)
     chips(d, data, 282)
     banner(img, d, data["squad"], 406)
-    cw = (W - PAD * 2 - 30) / 2
-    column(d, PAD, cols_y, cw, "ДРГ", data["drg"], False)
-    column(d, PAD + cw + 30, cols_y, cw, "ЛЕС", data["les"], True)
+    if svalka:
+        column(d, PAD, cols_y, W - PAD * 2, "СОСТАВ", data["all"], False)
+    else:
+        cw = (W - PAD * 2 - 30) / 2
+        column(d, PAD, cols_y, cw, "ДРГ", data["drg"], False)
+        column(d, PAD + cw + 30, cols_y, cw, "ЛЕС", data["les"], True)
     if data["reserve"]:
         reserve_bar(d, data["reserve"], cols_y + 72 + rows * 68 + 6)
     buf = io.BytesIO()
